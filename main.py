@@ -15,7 +15,7 @@ from textual.screen import Screen
 from textual.containers import Container, Horizontal, Vertical
 from textual.events import Click, Key, MouseDown
 from textual.widget import Widget
-from textual.widgets import DirectoryTree, ListView, ListItem, Static, TextArea
+from textual.widgets import DirectoryTree, Static, TextArea
 from textual.widgets.text_area import Selection
 from textual import work
 
@@ -92,9 +92,9 @@ _STATUS_LABELS: dict[str, str] = {
 }
 
 
-def _git_status_style(code: str) -> str:
-    """Return a Rich markup hex color for a git status code."""
-    return _STATUS_COLORS.get(code, "#8a8986")
+def _git_status_style(code: str) -> str | None:
+    """Return a Rich markup hex color for a git status code, or None for clean files."""
+    return _STATUS_COLORS.get(code)
 
 
 def _parse_git_status(cwd: str) -> list[tuple[str, str]]:
@@ -213,20 +213,6 @@ def _load_theme_persistence() -> str:
 def _save_theme_persistence(theme_name: str) -> None:
     config = _load_config()
     config["theme"] = theme_name
-    _save_config(config)
-
-
-def _load_recent_files() -> list[str]:
-    return _load_config().get("recent_files", [])
-
-
-def _save_recent_file(path: Path) -> None:
-    config = _load_config()
-    recent = config.get("recent_files", [])
-    path_str = str(path)
-    recent = [r for r in recent if r != path_str]
-    recent.insert(0, path_str)
-    config["recent_files"] = recent[:15]
     _save_config(config)
 
 
@@ -565,13 +551,18 @@ class ClickableDirectoryTree(DirectoryTree):
                     style = Style(color="#bfbdb6")
             else:
                 color = _git_status_style(git_code)
+                if color is None:
+                    try:
+                        color = self.app._current_theme_dict.get("text_muted", "#8a8986")
+                    except Exception:
+                        color = "#8a8986"
                 style = Style(color=color)
 
         node_label.stylize(style)
 
-        # Folder icons
+        # Folder icons (Font Awesome)
         if path.is_dir():
-            icon = "\ue612 " if node.is_expanded else "\ue611 "
+            icon = "\uf07c " if node.is_expanded else "\uf07b "
             return Text(icon, style=style) + node_label
 
         name_lower = path.name.lower()
@@ -724,12 +715,7 @@ class TabStrip(Widget):
 
 
 class WelcomePanel(Widget):
-    """Welcome screen shown when no file is open, with recent files list."""
-
-    class FileClicked(Message):
-        def __init__(self, path: Path) -> None:
-            super().__init__()
-            self.path = path
+    """Welcome screen shown when no file is open."""
 
     def _get_theme_colors(self) -> dict:
         try:
@@ -750,9 +736,6 @@ class WelcomePanel(Widget):
     def compose(self) -> ComposeResult:
         yield Static("T R I X", id="welcome-header")
         yield Static("Your Terminal. Reimagined.", id="welcome-tagline")
-        yield Static("── Recent Files ──", id="welcome-recent-label")
-        yield ListView(id="welcome-recent-list")
-        yield Static("No recent files", id="welcome-empty")
         yield Static(
             "^O Open Folder   ^N New File   ^P Command Palette   F1 Help",
             id="welcome-hint"
@@ -760,8 +743,6 @@ class WelcomePanel(Widget):
 
     def on_mount(self) -> None:
         self._apply_styles()
-        self._recent: list[str] = []
-        self.refresh_content(_load_recent_files())
 
     def _apply_styles(self) -> None:
         theme_colors = self._get_theme_colors()
@@ -769,8 +750,7 @@ class WelcomePanel(Widget):
         self.styles.align = ("center", "middle")
         self.styles.layout = "vertical"
         self.styles.padding = (2, 4)
-        
-        # Apply styles to children
+
         header = self.query_one("#welcome-header")
         header.styles.color = theme_colors["accent"]
         header.styles.text_style = "bold"
@@ -784,75 +764,11 @@ class WelcomePanel(Widget):
         tagline.styles.width = "100%"
         tagline.styles.margin_bottom = 2
 
-        recent_label = self.query_one("#welcome-recent-label")
-        recent_label.styles.color = theme_colors["text_muted"]
-        recent_label.styles.text_style = "bold"
-        recent_label.styles.width = "100%"
-        recent_label.styles.margin_bottom = 1
-        recent_label.styles.padding = (0, 2)
-
-        recent_list = self.query_one("#welcome-recent-list")
-        recent_list.styles.width = "100%"
-        recent_list.styles.height = "auto"
-        recent_list.styles.max_height = 16
-        recent_list.styles.background = theme_colors["bg"]
-        # ListView border is not directly settable via styles
-
-        empty = self.query_one("#welcome-empty")
-        empty.styles.color = theme_colors["text_muted"]
-        empty.styles.text_align = "center"
-        empty.styles.width = "100%"
-        empty.styles.margin_top = 1
-
         hint = self.query_one("#welcome-hint")
         hint.styles.color = theme_colors["text_muted"]
         hint.styles.text_align = "center"
         hint.styles.width = "100%"
         hint.styles.margin_top = 2
-
-    def refresh_content(self, recent_files: list[str]) -> None:
-        self._recent = recent_files
-        lv = self.query_one("#welcome-recent-list", ListView)
-        lv.clear()
-        theme_colors = self._get_theme_colors()
-
-        valid = [r for r in recent_files[:8] if Path(r).exists()]
-        stale = [r for r in recent_files[:8] if not Path(r).exists()]
-
-        if valid or stale:
-            self.query_one("#welcome-empty").display = False
-            self.query_one("#welcome-recent-label").display = True
-            lv.display = True
-            for path_str in valid:
-                p = Path(path_str)
-                static = Static(
-                    f"📄 {p.name}  [dim]{p.parent}[/dim]", markup=True
-                )
-                static.styles.padding = (0, 2)
-                static.styles.background = theme_colors["bg"]
-                static.styles.color = theme_colors["fg"]
-                lv.append(ListItem(static))
-            for path_str in stale:
-                p = Path(path_str)
-                static = Static(
-                    f"✗  [dim]{p.name}  {p.parent}[/dim]", markup=True
-                )
-                static.styles.padding = (0, 2)
-                static.styles.background = theme_colors["bg"]
-                static.styles.color = theme_colors["fg"]
-                lv.append(ListItem(static))
-        else:
-            self.query_one("#welcome-empty").display = True
-            self.query_one("#welcome-recent-label").display = False
-            lv.display = False
-
-    def on_list_view_selected(self, event: ListView.Selected) -> None:
-        idx = event.list_view.index
-        if idx is None:
-            return
-        valid = [r for r in self._recent[:8] if Path(r).exists()]
-        if idx < len(valid):
-            self.post_message(self.FileClicked(Path(valid[idx])))
 
 class MainScreen(Screen):
     """Main application screen."""
@@ -1246,7 +1162,6 @@ class TrixApp(App):
     # ── Tab management ───────────────────────────────────────────────────────
 
     def _open_in_tab(self, path: Path, content: str) -> None:
-        _save_recent_file(path)
         if self._current_file and self._current_file in self._open_files:
             try:
                 ta = self.screen.query_one("#editor", TextArea)
@@ -1435,15 +1350,6 @@ class TrixApp(App):
 
     # ── Event handlers ─────────────────────────────────────────────────────
 
-    def on_welcome_panel_file_clicked(self, event: WelcomePanel.FileClicked) -> None:
-        path = event.path
-        try:
-            content = path.read_text(encoding="utf-8")
-        except Exception:
-            self.notify(f"Cannot open {path.name}", severity="error")
-            return
-        self._open_in_tab(path, content)
-
     def on_directory_tree_file_selected(self, event: DirectoryTree.FileSelected) -> None:
         path = event.path
         if not path.is_file():
@@ -1535,7 +1441,6 @@ class TrixApp(App):
         try:
             if self._current_file is None:
                 cast(PanelHeader, self.screen.query_one("#header-editor")).set_title("Editor")
-                self.screen.query_one("#editor-welcome-panel", WelcomePanel).refresh_content(_load_recent_files())
             else:
                 unsaved = " ●" if self._has_changes else ""
                 name = self._current_file.name

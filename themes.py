@@ -49,13 +49,13 @@ FAMOUS_THEMES = [
         "border": "#3d3f5a",
         "border_focused": "#bd93f9",
         "text": "#f8f8f2",
-        "text_muted": "#6b7094",
+        "text_muted": "#8f95bd",
         "accent": "#bd93f9",
         "accent_alt": "#ff79c6",
         "success": "#50fa7b",
         "warning": "#ffb86c",
         "error": "#ff5555",
-        "line_number": "#4a4d6e",
+        "line_number": "#6b7094",
         "cursor_line": "#282936",
         "scrollbar": "#3d3f5a",
         "scrollbar_thumb": "#bd93f9",
@@ -512,10 +512,6 @@ def build_theme_css(theme: dict) -> str:
     WelcomePanel {{ background: {bg}; }}
     #welcome-header {{ color: {acc}; }}
     #welcome-tagline {{ color: {txt_m}; }}
-    #welcome-recent-label {{ color: {txt_m}; }}
-    #welcome-recent-list {{ background: {bg}; }}
-    #welcome-recent-list > ListItem {{ background: {bg}; color: {txt}; }}
-    #welcome-recent-list > ListItem:hover {{ background: {panel}; color: {acc}; }}
     #welcome-hint {{ color: {brd}; }}
 
     /* ── Toast Notifications ── */

@@ -24,6 +24,7 @@ from themes import THEMES, build_theme_css, build_text_area_theme
 from search_widget import EditorSearch, GlobalSearch
 from screens import ConfirmScreen, FolderPicker, HelpScreen, NewFileScreen, RenameScreen, SplashScreen, ThemePickerScreen
 from git_menu_screen import GitMenuScreen
+from lsp_manager import LSPManager
 
 
 import time as _time
@@ -311,6 +312,10 @@ class ClickableTextArea(TextArea):
 
 class ClickableDirectoryTree(DirectoryTree):
     """DirectoryTree subclass that explicitly focuses itself when clicked."""
+
+    def filter_paths(self, paths: Iterable[Path]) -> Iterable[Path]:
+        """Hide dotfiles so the Explorer stays clean."""
+        return (p for p in paths if not p.name.startswith("."))
 
     _git_status_cache: dict[str, str] = {}
     _git_root: str | None = None
@@ -1043,6 +1048,8 @@ class TrixApp(App):
         self._current_theme_dict = self._themes[self._theme_index]
         self._filetree_visible = True
         self._zen_mode = False
+        self._lsp = LSPManager()
+        self._lsp.on_error = self._on_lsp_error
 
     async def on_mount(self) -> None:
         await self.push_screen(SplashScreen())
@@ -1116,7 +1123,6 @@ class TrixApp(App):
 
         # Refresh GitMenuScreen CSS if it is the active screen
         try:
-            from git_menu_screen import GitMenuScreen
             if isinstance(self.screen, GitMenuScreen):
                 from themes import build_git_menu_css
                 css = build_git_menu_css(theme)
@@ -1176,6 +1182,7 @@ class TrixApp(App):
             self._open_files_content[path] = content
             idx = len(self._open_files) - 1
         self._switch_tab(idx)
+        self._lsp_open_file(path)
 
     def _switch_tab(self, idx: int) -> None:
         if not self._open_files:
@@ -1217,6 +1224,7 @@ class TrixApp(App):
         self._open_files.pop(idx)
         self._open_files_dirty.pop(closing, None)
         self._open_files_content.pop(closing, None)
+        self._lsp_close_file(closing)
 
         if not self._open_files:
             self._active_tab = -1
@@ -1361,6 +1369,49 @@ class TrixApp(App):
             return
         self._open_in_tab(path, content)
 
+    def _on_lsp_error(self, message: str) -> None:
+        try:
+            self.notify(f"LSP: {message}", severity="warning")
+        except Exception:
+            pass
+
+    def _lsp_open_file(self, path: Path) -> None:
+        try:
+            content = self._open_files_content.get(path, "")
+            self.run_worker(
+                self._lsp.open_file(path, content),
+                group="lsp",
+                name=f"lsp-open-{path.name}",
+                exit_on_error=False,
+            )
+        except Exception:
+            pass
+
+    def _lsp_push_change(self, event: TextArea.Changed) -> None:
+        if self._current_file is None or not self._lsp.is_supported(self._current_file):
+            return
+        try:
+            text = event.text_area.text if hasattr(event, "text_area") else ""
+            self.run_worker(
+                self._lsp.update_file(self._current_file, text),
+                group="lsp",
+                name=f"lsp-change-{self._current_file.name}",
+                exit_on_error=False,
+            )
+        except Exception:
+            pass
+
+    def _lsp_close_file(self, path: Path) -> None:
+        try:
+            self.run_worker(
+                self._lsp.close_file(path),
+                group="lsp",
+                name=f"lsp-close-{path.name}",
+                exit_on_error=False,
+            )
+        except Exception:
+            pass
+
     def on_text_area_changed(self, event: TextArea.Changed) -> None:
         if self._current_file and not self._has_changes:
             self._has_changes = True
@@ -1368,6 +1419,7 @@ class TrixApp(App):
                 self._open_files_dirty[self._current_file] = True
             self._refresh_ui()
         self._refresh_status_bar()
+        self._lsp_push_change(event)
 
     def on_text_area_selection_changed(self, event: TextArea.SelectionChanged) -> None:
         self._refresh_status_bar()
@@ -1671,6 +1723,10 @@ class TrixApp(App):
             )
             if not confirmed:
                 return
+        try:
+            await self._lsp.shutdown()
+        except Exception:
+            pass
         self.exit()
 
     # ── Private helpers ─────────────────────────────────────────────────────

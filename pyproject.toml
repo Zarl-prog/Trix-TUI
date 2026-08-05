@@ -13,6 +13,8 @@ authors = [
 dependencies = [
     "textual>=0.80.0",
     "pyperclip",
+    "lsp-client>=0.3.9",
+    "anyio>=4.10.0",
 ]
 
 [project.optional-dependencies]
@@ -22,7 +24,7 @@ windows = ["pywinpty"]
 trix = "app:run"
 
 [tool.setuptools]
-py-modules = ["main", "app", "screens", "themes", "search_widget", "git_menu_screen", "syntax_setup"]
+py-modules = ["main", "app", "screens", "themes", "search_widget", "git_menu_screen", "syntax_setup", "lsp_manager"]
 
 [tool.setuptools.package-data]
 "*" = ["ayu.json"]

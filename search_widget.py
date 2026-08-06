@@ -1,4 +1,7 @@
 from __future__ import annotations
+import asyncio
+import json
+import shutil
 from pathlib import Path
 
 from textual import work
@@ -302,83 +305,84 @@ class GlobalSearch(Widget):
         count_label.update("[#5ac1fe]searching…[/#5ac1fe]")
         self._run_search(query)
 
-    @work(thread=True, exclusive=True)
-    def _run_search(self, query: str) -> None:
-        """Search files in a background thread to prevent TUI blocking."""
+    @work(exclusive=True)
+    async def _run_search(self, query: str) -> None:
+        """Stream ripgrep matches into the results list as they arrive."""
         try:
             tree = self.screen.query_one("DirectoryTree")
             root = Path(str(tree.path))
         except Exception:
             return
 
-        q_lower = query.lower()
-        results: list[tuple[Path, int, str]] = []
+        if shutil.which("rg") is None:
+            self._set_count("[#ef7177]rg not found[/#ef7177]")
+            return
+
+        proc: asyncio.subprocess.Process | None = None
+        try:
+            proc = await asyncio.create_subprocess_exec(
+                "rg", "--json", "-i", "--", query, str(root),
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.DEVNULL,
+            )
+        except Exception:
+            self._set_count("[#ef7177]search failed[/#ef7177]")
+            return
+
         hit_count = 0
-
-        # Excluded dirs/files for performance
-        _SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", ".tox", "dist", "build"}
-        _BINARY_SUFFIXES = {
-            ".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".webp",
-            ".mp4", ".mp3", ".wav", ".pdf", ".zip", ".tar", ".gz",
-            ".exe", ".so", ".dll", ".pyc",
-        }
-
-        for fpath in sorted(root.rglob("*")):
-            if any(part in _SKIP_DIRS for part in fpath.parts):
-                continue
-            if not fpath.is_file():
-                continue
-            if fpath.suffix.lower() in _BINARY_SUFFIXES:
-                continue
-            try:
-                text = fpath.read_text(encoding="utf-8", errors="ignore")
-            except Exception:
-                continue
-            lines = text.splitlines()
-            for lineno, line in enumerate(lines):
-                if q_lower in line.lower():
-                    results.append((fpath, lineno, line.strip()))
+        try:
+            assert proc.stdout is not None
+            async for raw in proc.stdout:
+                try:
+                    event = json.loads(raw)
+                except Exception:
+                    continue
+                if event.get("type") != "match":
+                    continue
+                data = event.get("data", {})
+                fpath = Path(data.get("path", {}).get("text", ""))
+                for submatch in data.get("submatches", []):
+                    lineno = submatch.get("line_number", 1) - 1
+                    snippet = submatch.get("line", {}).get("text", "").strip()
+                    self._append_result(fpath, lineno, snippet, root)
                     hit_count += 1
                     if hit_count >= 200:
-                        break
-            if hit_count >= 200:
-                break
-
-        # Update UI on the main thread
-        self.app.call_from_thread(self._display_results, results, query, hit_count)
-
-    def _display_results(self, results: list, query: str, hit_count: int) -> None:
-        """Display search results (runs on main thread via call_from_thread)."""
-        try:
-            lv = self.query_one("#global-results", ListView)
-            count_label = self.query_one("#gs-count", Static)
+                        self._set_count("[#e6b450]200+ results[/#e6b450]")
+                        return
+            await proc.wait()
+        except asyncio.CancelledError:
+            raise
         except Exception:
-            return
-
-        try:
-            tree = self.screen.query_one("DirectoryTree")
-            root = Path(str(tree.path))
-        except Exception:
-            root = Path(".")
-
-        lv.clear()
-        self._results = results
-
-        for fpath, lineno, line in results:
-            try:
-                rel = fpath.relative_to(root)
-            except ValueError:
-                rel = fpath
-            snippet = line[:50]
-            label = f"[#5ac1fe]{rel}[/#5ac1fe][#3f4043]:{lineno + 1}[/#3f4043]  {snippet}"
-            lv.append(ListItem(Static(label, markup=True)))
+            pass
+        finally:
+            if proc is not None:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
 
         if hit_count == 0:
-            count_label.update("[#ef7177]no results[/#ef7177]")
-        elif hit_count >= 200:
-            count_label.update(f"[#e6b450]200+ results[/#e6b450]")
+            self._set_count("[#ef7177]no results[/#ef7177]")
         else:
-            count_label.update(f"[#5ac1fe]{hit_count}[/#5ac1fe]")
+            self._set_count(f"[#5ac1fe]{hit_count}[/#5ac1fe]")
+
+    def _append_result(self, fpath: Path, lineno: int, snippet: str, root: Path) -> None:
+        rel = Path(str(fpath).lstrip("./"))
+        abs_path = (root / rel).resolve()
+        label = f"[#5ac1fe]{rel}[/#5ac1fe][#3f4043]:{lineno + 1}[/#3f4043]  {snippet[:50]}"
+        self._results.append((abs_path, lineno, snippet))
+        try:
+            self.query_one("#global-results", ListView).append(
+                ListItem(Static(label, markup=True))
+            )
+        except Exception:
+            pass
+
+    def _set_count(self, text: str) -> None:
+        try:
+            self.query_one("#gs-count", Static).update(text)
+        except Exception:
+            pass
 
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         idx = event.list_view.index

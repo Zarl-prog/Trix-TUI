@@ -207,7 +207,7 @@ def _save_config(data: dict) -> None:
 
 
 def _load_theme_persistence() -> str:
-    return _load_config().get("theme", "Ayu Dark")
+    return _load_config().get("theme", "Tokyo Night")
 
 
 def _save_theme_persistence(theme_name: str) -> None:
@@ -871,15 +871,14 @@ class TrixApp(App):
     }
 
     LayoutContainer, Container, #files-panel, #editor-panel {
-        border: none;
         background: #0d1016;
         padding: 0;
     }
 
-    #files-panel { width: 20%; min-width: 10%; }
-    #files-panel.--panel-active { border-left: tall #5ac1fe; }
-    #editor-panel { width: 2fr; min-width: 20%; border-left: solid #2e3038; }
-    #editor-panel.--panel-active { border-left: tall #5ac1fe; }
+    #files-panel { width: 20%; min-width: 10%; border: round #2e3038; }
+    #files-panel.--panel-active { border: round #5ac1fe; }
+    #editor-panel { width: 2fr; min-width: 20%; border: round #2e3038; }
+    #editor-panel.--panel-active { border: round #5ac1fe; }
 
     PanelHeader {
         height: 1;
@@ -891,6 +890,7 @@ class TrixApp(App):
     DirectoryTree {
         height: 1fr;
         background: #0d1016;
+        border: none;
         scrollbar-size: 1 1;
         scrollbar-color: #5ac1fe;
         scrollbar-background: #0d1016;
@@ -917,6 +917,7 @@ class TrixApp(App):
         height: 1fr;
         background: #0d1016;
         color: #bfbdb6;
+        border: none;
         scrollbar-size: 1 1;
         scrollbar-color: #5ac1fe;
         scrollbar-background: #0d1016;

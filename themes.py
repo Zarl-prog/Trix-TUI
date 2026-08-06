@@ -2,6 +2,46 @@ from pathlib import Path
 
 FAMOUS_THEMES = [
     {
+        "name": "Tokyo Night",
+        "background": "#14151f",
+        "surface": "#1a1b2e",
+        "panel": "#20223a",
+        "border": "#363b54",
+        "border_focused": "#7aa2f7",
+        "text": "#a9b1d6",
+        "text_muted": "#545c7e",
+        "accent": "#7aa2f7",
+        "accent_alt": "#bb9af3",
+        "success": "#9ece6a",
+        "warning": "#e0af68",
+        "error": "#f7768e",
+        "line_number": "#363b54",
+        "cursor_line": "#1e2038",
+        "scrollbar": "#363b54",
+        "scrollbar_thumb": "#7aa2f7",
+        "dark": True,
+    },
+    {
+        "name": "Tokyo Night Light",
+        "background": "#e1e2e7",
+        "surface": "#e6e7ec",
+        "panel": "#e1e2e7",
+        "border": "#b6bacf",
+        "border_focused": "#2e7de9",
+        "text": "#2f3545",
+        "text_muted": "#848cb5",
+        "accent": "#2e7de9",
+        "accent_alt": "#9854f1",
+        "success": "#587539",
+        "warning": "#8c6c3e",
+        "error": "#f52a65",
+        "line_number": "#8a91b8",
+        "cursor_line": "#e6e7ec",
+        "scrollbar": "#b6bacf",
+        "scrollbar_thumb": "#2e7de9",
+        "dark": False,
+    },
+    {
         "name": "Ayu Dark",
         "background": "#0d1016",
         "surface": "#1a1d23",
@@ -79,26 +119,6 @@ FAMOUS_THEMES = [
         "cursor_line": "#2c313c",
         "scrollbar": "#3a3f4b",
         "scrollbar_thumb": "#61afef",
-        "dark": True,
-    },
-    {
-        "name": "Tokyo Night",
-        "background": "#14151f",
-        "surface": "#1a1b2e",
-        "panel": "#20223a",
-        "border": "#363b54",
-        "border_focused": "#7aa2f7",
-        "text": "#a9b1d6",
-        "text_muted": "#545c7e",
-        "accent": "#7aa2f7",
-        "accent_alt": "#bb9af3",
-        "success": "#9ece6a",
-        "warning": "#e0af68",
-        "error": "#f7768e",
-        "line_number": "#363b54",
-        "cursor_line": "#1e2038",
-        "scrollbar": "#363b54",
-        "scrollbar_thumb": "#7aa2f7",
         "dark": True,
     },
     {
@@ -472,9 +492,10 @@ def build_theme_css(theme: dict) -> str:
     /* ── Main area ── */
     #main-area {{ background: {bg}; }}
     LayoutContainer, Container, #files-panel, #editor-panel {{ background: {bg}; }}
-    #files-panel.--panel-active {{ border-left: tall {acc}; }}
-    #editor-panel {{ border-left: solid {brd}; }}
-    #editor-panel.--panel-active {{ border-left: tall {acc}; }}
+    #files-panel {{ border: round {brd}; }}
+    #files-panel.--panel-active {{ border: round {acc}; }}
+    #editor-panel {{ border: round {brd}; }}
+    #editor-panel.--panel-active {{ border: round {acc}; }}
 
     /* ── File Tree ── */
     DirectoryTree {{ background: {bg}; scrollbar-color: {sbt}; scrollbar-background: {bg}; }}

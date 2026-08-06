@@ -87,7 +87,7 @@
 </td>
 <td valign="top">
 
-▸ 10 themes — Ayu, Dracula, One Dark, Tokyo Night, Catppuccin, Nord, Everforest, Midnight Blue  
+▸ 9 themes — Tokyo Night, Tokyo Night Light, Ayu Dark, Ayu Mirage, Dracula, One Dark, Midnight Blue, Everforest, Nord  
 ▸ Zen mode — `Ctrl+\`, full-screen focus  
 ▸ Click to focus — click any panel, it gets keyboard focus  
 ▸ Help screen — `F1`, all shortcuts listed  
@@ -220,7 +220,7 @@ app.py              # Entry point — run()
 main.py             # Main app, screens, widgets, bindings, actions
 screens.py          # All modal dialogs: Help, Confirm, New/Rename,
                     # Folder picker, Splash, Theme picker
-themes.py           # 10 theme definitions + dynamic CSS builders
+themes.py           # 9 theme definitions + dynamic CSS builders
 search_widget.py    # Inline editor search + global file search
 git_menu_screen.py  # Full Git UI: commit, push, history accordion
 syntax_setup.py     # Extra tree-sitter language registration
@@ -233,7 +233,7 @@ pyproject.toml      # Package metadata, dependencies, entry point
 
 [![Textual](https://img.shields.io/badge/Textual-0.80%2B-5ac1fe?style=flat-square)](https://textual.textualize.io/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-aad84c?style=flat-square)](https://python.org)
-[![Theme](https://img.shields.io/badge/Themes-Ayu%20%7C%20Dracula%20%7C%20Nord-39bae5?style=flat-square)](themes.py)
+[![Theme](https://img.shields.io/badge/Themes-Tokyo%20Night%20%7C%20Ayu%20%7C%20Dracula-39bae5?style=flat-square)](themes.py)
 [![License](https://img.shields.io/badge/License-MIT-686868?style=flat-square)](LICENSE)
 
 **Textual** — Terminal app framework. Powers layout, event system, CSS engine, and the command palette.
@@ -252,7 +252,7 @@ pyproject.toml      # Package metadata, dependencies, entry point
 <tr><td>☑ In-editor search with match navigation</td><td>☐ Language Server Protocol (LSP) integration</td></tr>
 <tr><td>☑ Global file search across project</td><td>☐ Claude AI code assistant</td></tr>
 <tr><td>☑ Git integration (status, commit, push, history)</td><td>☐ Multi-root workspaces</td></tr>
-<tr><td>☑ 10 dark themes with syntax highlighting</td><td>☐ Built-in terminal panel</td></tr>
+<tr><td>☑ 9 themes with syntax highlighting (incl. Tokyo Night Light)</td><td>☐ Built-in terminal panel</td></tr>
 <tr><td>☑ Multi-tab file management with dirty tracking</td><td>☐ Plugin system</td></tr>
 <tr><td>☑ Splash screen, welcome panel, recent files</td><td>☐ macOS / Linux native packages</td></tr>
 <tr><td>☑ Nerd Font file icons for 130+ types</td><td>☐ Configurable key bindings</td></tr>

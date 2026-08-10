@@ -3,8 +3,8 @@ class TrixIde < Formula
 
   desc "A terminal-native IDE built with Textual"
   homepage "https://github.com/Zarl-prog/Trix-TUI"
-  url "https://github.com/Zarl-prog/Trix-TUI/archive/refs/tags/v0.3.2.tar.gz"
-  sha256 "a75754f6e002955e9cb864d79be6d0525ee52bc57ab5d37043c146384bea9a8d"
+  url "https://github.com/Zarl-prog/Trix-TUI/archive/refs/tags/v0.4.0.tar.gz"
+  sha256 "007aea7536c0e68c00b2b2ddb75e8b4e8626b1a6122fe895fee3d8883bde7353"
   license "MIT"
 
   depends_on "python@3.14"

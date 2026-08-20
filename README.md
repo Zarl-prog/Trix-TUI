@@ -8,7 +8,7 @@
    ██║   ██║  ██║██║██╔╝ ██╗
    ╚═╝   ╚═╝  ╚═╝╚═╝╚═╝  ╚═╝
 ```
-   
+                        
 <h3>A terminal-native IDE built for the command line — zero bloat, full keyboard control, and everything you need to code without leaving the terminal.</h3>
 
 [![PyPI version](https://img.shields.io/pypi/v/trix-ide?color=5ac1fe&style=flat-square)](https://pypi.org/project/trix-ide/)

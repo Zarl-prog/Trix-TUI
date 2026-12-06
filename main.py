@@ -14,6 +14,7 @@ from textual.message import Message
 from textual.screen import Screen
 from textual.containers import Container, Horizontal, Vertical
 from textual.events import Click, Key, MouseDown
+from textual.widget import Widget
 from textual.widgets import DirectoryTree, Static, TextArea
 from textual.widgets.text_area import Selection
 from textual import work

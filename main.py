@@ -14,7 +14,6 @@ from textual.message import Message
 from textual.screen import Screen
 from textual.containers import Container, Horizontal, Vertical
 from textual.events import Click, Key, MouseDown
-from textual.widget import Widget
 from textual.widgets import DirectoryTree, Static, TextArea
 from textual.widgets.text_area import Selection
 from textual import work
@@ -718,62 +717,6 @@ class TabStrip(Widget):
         self._update_tab_styles()
 
 
-class WelcomePanel(Widget):
-    """Welcome screen shown when no file is open."""
-
-    def _get_theme_colors(self) -> dict:
-        try:
-            theme = self.app._current_theme_dict
-            return {
-                "bg": theme.get("background", "#0d1016"),
-                "accent": theme.get("accent", "#5ac1fe"),
-                "fg": theme.get("text", "#bfbdb6"),
-                "text_muted": theme.get("text_muted", "#8a8986"),
-                "border": theme.get("border", "#3f4043"),
-            }
-        except Exception:
-            return {
-                "bg": "#0d1016", "accent": "#5ac1fe", "fg": "#bfbdb6",
-                "text_muted": "#8a8986", "border": "#3f4043",
-            }
-
-    def compose(self) -> ComposeResult:
-        yield Static("T R I X", id="welcome-header")
-        yield Static("Your Terminal. Reimagined.", id="welcome-tagline")
-        yield Static(
-            "^O Open Folder   ^N New File   ^P Command Palette   F1 Help",
-            id="welcome-hint"
-        )
-
-    def on_mount(self) -> None:
-        self._apply_styles()
-
-    def _apply_styles(self) -> None:
-        theme_colors = self._get_theme_colors()
-        self.styles.background = theme_colors["bg"]
-        self.styles.align = ("center", "middle")
-        self.styles.layout = "vertical"
-        self.styles.padding = (2, 4)
-
-        header = self.query_one("#welcome-header")
-        header.styles.color = theme_colors["accent"]
-        header.styles.text_style = "bold"
-        header.styles.text_align = "center"
-        header.styles.width = "100%"
-        header.styles.margin_bottom = 1
-
-        tagline = self.query_one("#welcome-tagline")
-        tagline.styles.color = theme_colors["text_muted"]
-        tagline.styles.text_align = "center"
-        tagline.styles.width = "100%"
-        tagline.styles.margin_bottom = 2
-
-        hint = self.query_one("#welcome-hint")
-        hint.styles.color = theme_colors["text_muted"]
-        hint.styles.text_align = "center"
-        hint.styles.width = "100%"
-        hint.styles.margin_top = 2
-
 class MainScreen(Screen):
     """Main application screen."""
 
@@ -794,7 +737,6 @@ class MainScreen(Screen):
                 yield TabStrip(id="tab-strip")
                 yield EditorSearch(id="editor-search")
                 yield ClickableTextArea(id="editor", show_line_numbers=True)
-                yield WelcomePanel(id="editor-welcome-panel")
 
         with Horizontal(id="bottom-bar"):
             with BottomBarItem(id="bb-quit", classes="bb-item"):
@@ -909,8 +851,6 @@ class TrixApp(App):
     #editor-panel > TabStrip { height: 1; }
     #editor-panel > EditorSearch { height: auto; }
     #editor-panel > ClickableTextArea { height: 1fr; }
-    #editor-panel > WelcomePanel { display: none; }
-    #editor-panel > WelcomePanel.-visible { display: block; height: 1fr; }
 
     /* ── Editor ── */
     TextArea {
@@ -991,14 +931,6 @@ class TrixApp(App):
         color: #feb454;
         background: #131721;
         text-style: bold;
-    }
-
-    /* ── Welcome Panel ── */
-    #editor-welcome-panel {
-        height: 1fr;
-    }
-    #editor-welcome-panel.-hidden {
-        display: none;
     }
 
     /* ── Command Palette ── */
@@ -1423,12 +1355,10 @@ class TrixApp(App):
 
         # Phase 1: toggle display states (must always succeed independently)
         try:
-            welcome = self.screen.query_one("#editor-welcome-panel", WelcomePanel)
             editor  = self.screen.query_one("#editor", TextArea)
             tab_strip = self.screen.query_one("#tab-strip", TabStrip)
             has_files = len(self._open_files) > 0
-            welcome.set_class(has_files, "-visible")
-            editor.display    = has_files
+            editor.display    = True
             tab_strip.display = has_files
         except Exception:
             pass

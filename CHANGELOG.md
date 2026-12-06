@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.1] - 2026-12-06
+
+### Fixed
+- Removed the editor welcome/recent-files panel so the editor uses the full available height.
+- Fixed startup by restoring the `Widget` import required by the tab strip.
+
 ## [0.2.0] - 2026-05-19
 
 ### Added

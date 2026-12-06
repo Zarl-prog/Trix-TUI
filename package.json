@@ -1,6 +1,6 @@
 {
   "name": "trix-ide",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "A terminal-native IDE built with Textual",
   "homepage": "https://github.com/Zarl-prog/Trix-TUI",
   "license": "MIT",
